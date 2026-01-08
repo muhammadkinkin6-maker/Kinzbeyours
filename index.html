@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jam Analog Modern</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --clock-bg: #ffffff;
+            --text-color: #333;
+            --hand-hour: #333;
+            --hand-min: #666;
+            --hand-sec: #ff3b30;
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --clock-bg: #2c2c2e;
+                --text-color: #f2f2f7;
+                --hand-hour: #ffffff;
+                --hand-min: #aeaeb2;
+                --shadow: 0 10px 40px rgba(0,0,0,0.4);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background 0.3s ease;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        /* Desain Jam */
+        .clock {
+            width: 300px;
+            height: 300px;
+            background: var(--clock-bg);
+            border-radius: 50%;
+            border: 8px solid var(--clock-bg);
+            box-shadow: var(--shadow);
+            position: relative;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Titik Tengah */
+        .clock::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: var(--hand-sec);
+            border-radius: 50%;
+            z-index: 10;
+        }
+
+        /* Jarum Jam */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            border-radius: 10px;
+            transform: translateX(-50%);
+        }
+
+        .hour {
+            width: 6px;
+            height: 25%;
+            background: var(--hand-hour);
+            z-index: 3;
+        }
+
+        .min {
+            width: 4px;
+            height: 35%;
+            background: var(--hand-min);
+            z-index: 4;
+        }
+
+        .sec {
+            width: 2px;
+            height: 42%;
+            background: var(--hand-sec);
+            z-index: 5;
+        }
+
+        /* Angka atau Marker */
+        .number {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Info Digital */
+        .digital-info {
+            margin-top: 10px;
+        }
+
+        .date-display {
+            font-size: 1.2rem;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .time-digital {
+            font-size: 1rem;
+            margin-top: 5px;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        /* Footer/GitHub Info */
+        footer {
+            margin-top: 30px;
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="clock" id="clock">
+            <!-- Marker jam otomatis dibuat via JS -->
+            <div class="hand hour" id="hour-hand"></div>
+            <div class="hand min" id="min-hand"></div>
+            <div class="hand sec" id="sec-hand"></div>
+        </div>
+
+        <div class="digital-info">
+            <div class="date-display" id="date-display">Senin, 1 Januari 2024</div>
+            <div class="time-digital" id="time-digital">00:00:00</div>
+        </div>
+    </div>
+
+    <footer>
+        Dibuat untuk GitHub Pages
+    </footer>
+
+    <script>
+        const hourHand = document.getElementById('hour-hand');
+        const minHand = document.getElementById('min-hand');
+        const secHand = document.getElementById('sec-hand');
+        const dateDisplay = document.getElementById('date-display');
+        const timeDigital = document.getElementById('time-digital');
+        const clock = document.getElementById('clock');
+
+        // Tambahkan angka jam (3, 6, 9, 12)
+        function createMarkers() {
+            for (let i = 1; i <= 12; i++) {
+                const marker = document.createElement('div');
+                marker.className = 'number';
+                marker.style.transform = `rotate(${i * 30}deg)`;
+                
+                const span = document.createElement('span');
+                span.innerText = i;
+                span.style.display = 'inline-block';
+                span.style.transform = `rotate(${-i * 30}deg)`; // Biar angka tetap tegak
+                
+                // Hanya tampilkan angka utama untuk estetika minimalis
+                if (i % 3 === 0) {
+                    marker.appendChild(span);
+                    clock.appendChild(marker);
+                } else {
+                    // Titik kecil untuk jam lainnya
+                    const dot = document.createElement('div');
+                    dot.style.width = '4px';
+                    dot.style.height = '4px';
+                    dot.style.background = 'gray';
+                    dot.style.borderRadius = '50%';
+                    dot.style.margin = '0 auto';
+                    marker.appendChild(dot);
+                    clock.appendChild(marker);
+                }
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+
+            const seconds = now.getSeconds();
+            const minutes = now.getMinutes();
+            const hours = now.getHours();
+
+            // Hitung rotasi
+            const secDeg = (seconds / 60) * 360;
+            const minDeg = ((minutes + seconds / 60) / 60) * 360;
+            const hourDeg = ((hours % 12 + minutes / 60) / 12) * 360;
+
+            // Terapkan rotasi
+            secHand.style.transform = `translateX(-50%) rotate(${secDeg}deg)`;
+            minHand.style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
+            hourHand.style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+
+            // Update Tanggal
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateDisplay.innerText = now.toLocaleDateString('id-ID', options);
+
+            // Update Digital (Format 24 Jam)
+            const h = String(hours).padStart(2, '0');
+            const m = String(minutes).padStart(2, '0');
+            const s = String(seconds).padStart(2, '0');
+            timeDigital.innerText = `${h}:${m}:${s}`;
+        }
+
+        // Inisialisasi
+        createMarkers();
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>
